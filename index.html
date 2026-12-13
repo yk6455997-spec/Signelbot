@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pro Signal Bot</title>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--card:#f4f5f7;--g:#0a8f4e;--r:#c62828;--b:#ddd}
+@media(prefers-color-scheme:dark){:root{--bg:#111316;--fg:#eee;--mut:#9aa;--card:#1b1e23;--b:#2c3036;--g:#2ecc71;--r:#ff6b6b}}
+*{box-sizing:border-box}body{margin:0;padding:14px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:620px;margin:auto}
+h1{font-size:20px;margin:4px 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+button,select,input{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--b);background:var(--card);color:var(--fg)}
+button.main{background:var(--fg);color:var(--bg);font-weight:600;flex:1}
+.card{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:12px;margin:10px 0}
+.L{color:var(--g)}.S{color:var(--r)}.m{color:var(--mut);font-size:13px}
+.big{font-size:18px;font-weight:700}table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:3px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ul{margin:6px 0;padding-left:18px}#bar{height:4px;background:var(--fg);width:0;transition:width .2s;margin-bottom:8px}
+</style></head><body>
+<h1>Pro Signal Bot</h1>
+<div class="row">
+<select id="mode"><option value="swing">Swing (1h trend + 15m entry)</option><option value="scalp">Scalp (15m trend + 5m entry)</option></select>
+<select id="n"><option>50</option><option>80</option><option>30</option></select>
+</div>
+<div class="row"><input id="bal" type="number" placeholder="Balance $" value="1000" style="width:110px"><input id="risk" type="number" placeholder="Risk %" value="1" step="0.5" style="width:90px"><button class="main" id="go">AUTO SCAN</button></div>
+<div id="bar"></div><div id="st" class="m"></div><div id="out"></div>
+<p class="m">Sirf signals hain, financial advice nahi. Koi bot profit guarantee nahi karta. Har trade me sirf utna risk lo jitna kho sako. Pehle demo me test karo.</p>
+<script>
+const $=id=>document.getElementById(id),API='https://api.binance.com/api/v3';
+const STABLE=/^(USDC|FDUSD|TUSD|BUSD|USDP|DAI|EUR|AEUR|USD1|XUSD|PAXG)/;
+const ema=(a,p)=>{const k=2/(p+1);let e=a[0];return a.map((v,i)=>i?(e=v*k+e*(1-k)):e)};
+const rsi=(c,p=14)=>{let g=0,l=0;for(let i=1;i<=p;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=p;l/=p;
+ for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p}return l?100-100/(1+g/l):100};
+const atr=(k,p=14)=>{let t=[];for(let i=1;i<k.length;i++)t.push(Math.max(k[i].h-k[i].l,Math.abs(k[i].h-k[i-1].c),Math.abs(k[i].l-k[i-1].c)));
+ let a=t.slice(0,p).reduce((x,y)=>x+y)/p;for(let i=p;i<t.length;i++)a=(a*(p-1)+t[i])/p;return a};
+const fmt=v=>v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toFixed(6);
+async function kl(s,i){const r=await fetch(`${API}/klines?symbol=${s}&interval=${i}&limit=250`);if(!r.ok)throw 0;
+ return(await r.json()).slice(0,-1).map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}))}
+function trend(k){const c=k.map(x=>x.c),e50=ema(c,50),e200=ema(c,200),n=c.length-1;
+ if(c[n]>e50[n]&&e50[n]>e200[n]&&e50[n]>e50[n-5])return 1;
+ if(c[n]<e50[n]&&e50[n]<e200[n]&&e50[n]<e50[n-5])return -1;return 0}
+function analyze(sym,H,Lk,btcT){
+ const ht=trend(H);if(!ht)return null;
+ const c=Lk.map(x=>x.c),n=c.length-1,px=c[n],e9=ema(c,9)[n],e15=ema(c,15),e50=ema(c,50)[n],r=rsi(c),A=atr(Lk);
+ const vavg=Lk.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20,vr=Lk[n].v/vavg,e15n=e15[n];
+ const rec=Lk.slice(-11,-1),dir=ht,why=[];let sc=30;why.push(dir>0?'Bada trend UP (price > EMA50 > EMA200)':'Bada trend DOWN (price < EMA50 < EMA200)');
+ const aligned=dir>0?(e9>e15n&&px>e15n):(e9<e15n&&px<e15n);
+ if(aligned){sc+=15;why.push('Chhota timeframe trend ke saath (EMA 9/15)')}else sc-=10;
+ const dist=Math.abs(px-e15n)/A;
+ if(dist<=1.2){sc+=15;why.push('Price EMA ke paas pullback par, chase nahi')}else if(dist>3){sc-=20;why.push('Price bohat door nikal chuka (late entry)')}
+ if(dir>0?(r>=42&&r<=63):(r>=37&&r<=58)){sc+=10;why.push('RSI '+r.toFixed(0)+' healthy zone me')}else if(dir>0?r>74:r<26)sc-=20;
+ if(vr>1.2){sc+=10;why.push('Volume average se '+vr.toFixed(1)+'x zyada')}
+ const sh=Math.max(...rec.map(x=>x.h)),sl=Math.min(...rec.map(x=>x.l));
+ if(dir>0?px>sh*0.998:px<sl*1.002){sc+=10;why.push('Structure break ki taraf (momentum)')}
+ if(btcT===dir){sc+=10;why.push('BTC bhi isi direction me')}else if(btcT===-dir){sc-=15;why.push('BTC khilaf hai (risk zyada)')}
+ let sp=dir>0?px-(Math.min(sl,px-0.8*A)-0.2*A):(Math.max(sh,px+0.8*A)+0.2*A)-px;
+ sp=Math.min(Math.max(sp,0.8*A),3*A);
+ const sL=dir>0?px-sp:px+sp,tp=dir>0?px+2*sp:px-2*sp,rp=sp/px*100;
+ if(rp>6)sc-=15;
+ return{sym,dir,sc:Math.max(0,Math.min(100,sc)),px,sL,tp,rp,why}}
+function card(s,bal,risk){const side=s.dir>0?'LONG (BUY)':'SHORT (SELL)',cl=s.dir>0?'L':'S';
+ const amt=bal*risk/100,size=amt/Math.abs(s.px-s.sL);
+ const txt=`${s.sym.replace('USDT','')}/USDT ${side}\nEntry: ${fmt(s.px)}\nStop Loss: ${fmt(s.sL)}\nTP (1:2): ${fmt(s.tp)}\nScore: ${s.sc}/100`;
+ return`<div class="card"><div class="big ${cl}">${s.sym.replace('USDT','')}/USDT — ${side}</div><div class="m">Confidence ${s.sc}/100</div>
+ <table><tr><td>Entry</td><td>${fmt(s.px)}</td></tr><tr><td>Stop Loss</td><td>${fmt(s.sL)} (${s.rp.toFixed(2)}%)</td></tr><tr><td>Take Profit 1:2</td><td>${fmt(s.tp)}</td></tr>
+ <tr><td>Position size (${risk}% risk = $${amt.toFixed(2)})</td><td>${size.toPrecision(4)} coins</td></tr></table>
+ <ul>${s.why.map(w=>'<li>'+w+'</li>').join('')}</ul><button onclick="navigator.clipboard.writeText(this.dataset.t)" data-t="${txt}">Signal copy karo</button></div>`}
+$('go').onclick=async()=>{
+ const b=$('go');b.disabled=true;$('out').innerHTML='';const sw=$('mode').value==='swing',HT=sw?'1h':'15m',LT=sw?'15m':'5m';
+ try{
+  $('st').textContent='Market data la raha hun...';
+  const t=await(await fetch(API+'/ticker/24hr')).json();
+  const list=t.filter(x=>x.symbol.endsWith('USDT')&&!STABLE.test(x.symbol)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)&&+x.quoteVolume>20e6)
+   .sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,+$('n').value);
+  const btcH=await kl('BTCUSDT',HT),btcT=trend(btcH),res=[];let i=0;
+  for(const x of list){$('bar').style.width=(++i/list.length*100)+'%';$('st').textContent=`Scan: ${x.symbol} (${i}/${list.length})`;
+   try{const[H,L]=await Promise.all([kl(x.symbol,HT),kl(x.symbol,LT)]);if(H.length<210||L.length<210)continue;
+    const a=analyze(x.symbol,H,L,btcT);if(a)res.push(a)}catch(e){}}
+  res.sort((a,b)=>b.sc-a.sc);const best=res.filter(r=>r.sc>=65).slice(0,2),bal=+$('bal').value||0,rk=+$('risk').value||1;
+  $('st').textContent=`BTC trend: ${btcT>0?'UP':btcT<0?'DOWN':'sideways'} | ${res.length} coins me clear trend mila | ${new Date().toLocaleTimeString()}`;
+  $('out').innerHTML=best.length?best.map(s=>card(s,bal,rk)).join(''):'<div class="card"><b>Abhi koi A+ setup nahi.</b><br><span class="m">Trade na karna bhi ek position hai. Kuch der baad dobara scan karo.</span></div>';
+ }catch(e){$('st').textContent='Data nahi aya. Internet check karo, ya file ko GitHub Pages / local browser se chalao.'}
+ $('bar').style.width='0';b.disabled=false};
+</script></body></html>
