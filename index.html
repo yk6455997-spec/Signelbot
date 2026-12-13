@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Bot</title>
+<style>
+:root{--bg:#10151c;--pn:#19212b;--tx:#e8ecf1;--mu:#8795a6;--g:#2fbf8f;--r:#e5534b;--a:#e0a526;--b:#5aa2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif;padding:14px;max-width:820px;margin:auto}
+h1{font-size:20px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
+.pn,.card{background:var(--pn);border-radius:10px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+input,select,button{background:#0c1117;color:var(--tx);border:1px solid #2b3846;border-radius:8px;padding:9px 10px;font:inherit}
+input{width:130px}button{cursor:pointer;background:var(--a);color:#111;border:0;font-weight:600}button.s{background:#2b3846;color:var(--tx)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--b)}
+canvas{width:100%;height:auto;border-radius:8px;background:#0c1117}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:#0c1117;padding:10px;border-radius:8px}
+.mu{color:var(--mu);font-size:13px}
+</style></head><body>
+<h1>Signal Bot (sirf signal, trade aap khud lo)</h1>
+<div class="pn">
+<div class="row"><input id="sym" list="cl" placeholder="Coin: BTC, SOL..." value="BTC"><datalist id="cl"></datalist>
+<select id="tf"><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option></select>
+<button id="go">Coin analyze</button><button id="scan">Auto scan: best 2</button></div>
+<div class="row mu"><label><input id="auto" type="checkbox" style="width:auto"> har 5 min auto scan</label></div>
+<div id="st" class="mu"></div></div>
+<div id="out"></div>
+<div class="pn mu"><b>Bot ke rules (videos se):</b> kal ki daily candle vs 9 EMA = din ka bias. 9/15 EMA flat ho to no-trade. Entry candle: pin bar ya badi body. Order block: inefficiency + break of structure + unmitigated. SL candle/zone ke us paar, TP kam az kam 1:2. BTC trend alts ke liye confirmation. Din mein max 3 trade, SL kabhi mat hatao.<br>Yeh financial advice nahi hai. Pehle demo par test karo, backtest ke bina live mat jao.</div>
+<script>
+const $=s=>document.querySelector(s),H=['https://api.binance.com','https://data-api.binance.vision'];
+const COINS='BTC ETH BNB SOL XRP DOGE ADA AVAX LINK DOT LTC TRX SUI NEAR APT ARB OP INJ ATOM FIL'.split(' ');
+$('#cl').innerHTML=COINS.map(c=>`<option value="${c}">`).join('');
+const f=v=>v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toFixed(6);
+async function kl(s,tf,n){for(const h of H){try{const r=await fetch(`${h}/api/v3/klines?symbol=${s}&interval=${tf}&limit=${n}`);if(!r.ok)continue;return(await r.json()).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4]}))}catch(e){}}throw new Error(s+' ka data nahi mila. Coin ka naam aur internet check karo.')}
+const ema=(a,n)=>{const k=2/(n+1);let e=a[0];return a.map((v,i)=>i?(e=v*k+e*(1-k)):e)};
+const atr=c=>ema(c.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-c[i-1].c),Math.abs(x.l-c[i-1].c)):x.h-x.l),14);
+function findOB(c,A,d,n){
+ for(let k=n-2;k>=Math.max(12,n-80);k--){const x=c[k];
+  if(d>0?x.c<=x.o:x.c>=x.o)continue; if(Math.abs(x.c-x.o)<1.2*A[k])continue;
+  if(d>0?!(c[k-1].h<c[k+1].l):!(c[k-1].l>c[k+1].h))continue;
+  const w=c.slice(k-10,k);if(d>0?!(x.c>Math.max(...w.map(q=>q.h))):!(x.c<Math.min(...w.map(q=>q.l))))continue;
+  let j=-1;for(let q=k-1;q>=k-3;q--)if(d>0?c[q].c<c[q].o:c[q].c>c[q].o){j=q;break}
+  if(j<0)continue;const z={lo:c[j].l,hi:c[j].h,j};let ok=true;
+  for(let m=k+2;m<n;m++)if(d>0?c[m].l<=z.hi:c[m].h>=z.lo){ok=false;break}
+  if(!ok)continue;const L=c[n];if(d>0?(L.l<=z.hi&&L.c>=z.lo):(L.h>=z.lo&&L.c<=z.hi))return z}
+ return null}
+function analyze(sym,tf,raw,dayRaw,btcRaw){
+ const c=raw.slice(0,-1),day=dayRaw.slice(0,-1),n=c.length-1;if(n<40||day.length<12)throw 0;
+ const e9=ema(c.map(x=>x.c),9),e15=ema(c.map(x=>x.c),15),A=atr(c),a=A[n],L=c[n];
+ const bd=x=>Math.abs(x.c-x.o);let avg=0;for(let i=n-20;i<n;i++)avg+=bd(c[i]);avg/=20;
+ const slope=(e9[n]-e9[n-4])/4/a,de=ema(day.map(x=>x.c),9),bias=day[day.length-1].c>de[de.length-1]?1:-1;
+ let bt=0;if(btcRaw&&sym!=='BTCUSDT'){const b=btcRaw.slice(0,-1).map(x=>x.c),b9=ema(b,9),b15=ema(b,15);bt=b9[b9.length-1]>b15[b15.length-1]?1:-1}
+ const trend=e9[n]>e15[n]&&slope>.05?1:e9[n]<e15[n]&&slope<-.05?-1:0;
+ const lw=Math.min(L.o,L.c)-L.l,uw=L.h-Math.max(L.o,L.c),b=bd(L),r=(L.h-L.l)||1e-9;
+ const pat={1:lw>=2*b&&uw<=.25*r?'Pin bar (hammer)':L.c>L.o&&b>=.6*r&&b>=avg?'Badi bullish candle':'',
+  '-1':uw>=2*b&&lw<=.25*r?'Inverted pin bar':L.c<L.o&&b>=.6*r&&b>=avg?'Badi bearish candle':''};
+ const near=d=>d>0?Math.min(L.l,c[n-1].l)<=Math.max(e9[n],e15[n])+.3*a:Math.max(L.h,c[n-1].h)>=Math.min(e9[n],e15[n])-.3*a;
+ const side=d=>d>0?'upar':'neeche',cand=[];
+ for(const d of[1,-1]){
+  if(trend===d&&pat[d]&&near(d)){let s=3,w=['9 EMA, 15 EMA se '+side(d)+' aur slope theek (flat nahi)','Entry candle: '+pat[d],'Price EMA zone tak pullback karke palta'];
+   if(bias===d){s+=2;w.push('Kal ki daily candle 9 EMA ke '+side(d)+' close: bias match')}else w.push('Daily bias match nahi: risk zyada');
+   if(bt===d){s++;w.push('BTC ka trend bhi isi taraf')}cand.push({d,kind:'EMA 9/15 scalp',s,w,z:null})}
+  const z=findOB(c,A,d,n);
+  if(z){let s=3,w=['Order block: inefficiency + break of structure + abhi tak unmitigated','Price pehli baar zone retest kar raha, candle zone par hold hui'];
+   if(bias===d){s+=2;w.push('Daily bias match')}if(trend===d){s++;w.push('9/15 EMA trend bhi match')}
+   if(bt===d){s++;w.push('BTC trend match')}if(pat[d]){s++;w.push('Confirmation candle: '+pat[d])}cand.push({d,kind:'Order Block',s,w,z})}}
+ cand.sort((p,q)=>q.s-p.s);const R={sym,tf,c,e9,e15,dir:0,notes:[]},B=cand[0];
+ if(!B||B.s<5){R.notes.push(trend?'':'9/15 EMA flat: no-trade zone','Valid entry candle + zone ek sath nahi mile','Daily bias: '+(bias>0?'bullish':'bearish'));return R}
+ const d=B.d,entry=d>0?L.h:L.l;let sl=B.z?(d>0?Math.min(B.z.lo,L.l):Math.max(B.z.hi,L.h)):(d>0?L.l:L.h);sl-=d*.15*a;
+ let risk=Math.abs(entry-sl);if(risk<.4*a){sl=entry-d*.4*a;risk=.4*a}
+ if(risk>3*a){R.notes.push('Setup mila magar stop bohat bara (3 ATR se zyada), skip');return R}
+ return Object.assign(R,{dir:d,kind:B.kind,score:B.s,why:B.w,zone:B.z,entry,sl,risk,tp1:entry+d*2*risk,tp2:entry+d*3*risk})}
+function draw(cv,R){
+ const W=cv.width=760,Hh=cv.height=440,g=cv.getContext('2d'),N=70,P=84,c=R.c.slice(-N),off=R.c.length-c.length;
+ let hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l));
+ if(R.dir){hi=Math.max(hi,R.entry,R.sl,R.tp2);lo=Math.min(lo,R.entry,R.sl,R.tp2)}
+ const m=(hi-lo)*.05;hi+=m;lo-=m;const T=36,Bt=Hh-12,w=(W-P-10)/N,Y=v=>T+(hi-v)/(hi-lo)*(Bt-T),X=i=>10+i*w+w/2,E=W-P;
+ g.fillStyle='#0c1117';g.fillRect(0,0,W,Hh);g.font='12px sans-serif';g.textBaseline='middle';
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g.strokeStyle='#1b2530';g.beginPath();g.moveTo(0,y);g.lineTo(E,y);g.stroke();g.fillStyle='#8795a6';g.fillText(f(v),E+6,y)}
+ if(R.zone&&R.zone.j>=off){g.fillStyle='rgba(224,165,38,.2)';g.fillRect(X(R.zone.j-off)-w/2,Y(R.zone.hi),E-X(R.zone.j-off)+w/2,Y(R.zone.lo)-Y(R.zone.hi));g.fillStyle='#e0a526';g.fillText('Order block',X(R.zone.j-off)+8,Y(R.zone.hi)-8)}
+ const last=X(N-1);
+ if(R.dir){g.fillStyle='rgba(229,83,75,.15)';g.fillRect(last,Math.min(Y(R.entry),Y(R.sl)),E-last,Math.abs(Y(R.sl)-Y(R.entry)));
+  g.fillStyle='rgba(47,191,143,.13)';g.fillRect(last,Math.min(Y(R.entry),Y(R.tp2)),E-last,Math.abs(Y(R.tp2)-Y(R.entry)))}
+ c.forEach((x,i)=>{const u=x.c>=x.o;g.strokeStyle=g.fillStyle=u?'#2fbf8f':'#e5534b';g.beginPath();g.moveTo(X(i),Y(x.h));g.lineTo(X(i),Y(x.l));g.stroke();
+  const t=Y(Math.max(x.o,x.c)),h=Math.max(1,Math.abs(Y(x.o)-Y(x.c)));g.fillRect(X(i)-w*.35,t,w*.7,h)});
+ [[R.e9,'#f2c94c'],[R.e15,'#5aa2ff']].forEach(([a,col])=>{g.strokeStyle=col;g.lineWidth=1.6;g.beginPath();a.slice(-N).forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke()});g.lineWidth=1;
+ if(R.dir){[['Entry',R.entry,'#5aa2ff'],['SL',R.sl,'#e5534b'],['TP1 1:2',R.tp1,'#2fbf8f'],['TP2 1:3',R.tp2,'#7be0b9']].forEach(([n,v,col])=>{
+   g.strokeStyle=col;g.setLineDash([6,4]);g.beginPath();g.moveTo(last-w*8,Y(v));g.lineTo(E,Y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillText(n+' '+f(v),E+6,Y(v)+(n==='Entry'?-9:0))});
+  g.fillStyle='#e0a526';g.beginPath();g.arc(last,Y(R.dir>0?R.c[R.c.length-1].l:R.c[R.c.length-1].h)+(R.dir>0?12:-12),5,0,7);g.fill()}
+ g.fillStyle='#e8ecf1';g.font='bold 14px sans-serif';
+ g.fillText(`${R.sym} ${R.tf}   ${R.dir?(R.dir>0?'LONG':'SHORT')+' ('+R.kind+')':'Abhi koi setup nahi'}`,10,16);
+ g.font='11px sans-serif';g.fillStyle='#f2c94c';g.fillText('9 EMA',10,Hh-26);g.fillStyle='#5aa2ff';g.fillText('15 EMA',58,Hh-26)}
+function txt(R){
+ if(!R.dir)return 'NO TRADE: '+R.sym+' '+R.tf+'\n'+R.notes.filter(Boolean).map(x=>'- '+x).join('\n');
+ return `${R.dir>0?'LONG (BUY)':'SHORT (SELL)'} ${R.sym} | ${R.tf} | ${R.kind}\nEntry: ${f(R.entry)} (signal candle ${R.dir>0?'high':'low'} ke ${R.dir>0?'upar':'neeche'} stop order)\nSL: ${f(R.sl)}\nTP1: ${f(R.tp1)} (1:2)\nTP2: ${f(R.tp2)} (1:3)\nScore: ${R.score}/8\n\nWajah:\n${R.why.map(x=>'- '+x).join('\n')}\n\nAgar entry 3 candle mein trigger na ho to cancel. TP1 par SL breakeven par le jao. Max 3 trade/din.`}
+function card(R){
+ const d=document.createElement('div');d.className='card';d.innerHTML='<canvas></canvas><pre></pre><div class="row"></div>';
+ const cv=d.querySelector('canvas'),pre=d.querySelector('pre'),row=d.querySelector('.row');draw(cv,R);pre.textContent=txt(R);
+ const b1=document.createElement('button');b1.textContent='Signal copy';b1.onclick=()=>navigator.clipboard.writeText(pre.textContent);
+ const b2=document.createElement('button');b2.className='s';b2.textContent='Chart PNG save';b2.onclick=()=>{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=R.sym+'_'+R.tf+'.png';a.click()};
+ row.append(b1,b2);$('#out').append(d)}
+async function one(s,tf,btc){const[r,d]=await Promise.all([kl(s,tf,300),kl(s,'1d',60)]);return analyze(s,tf,r,d,btc)}
+const st=t=>$('#st').textContent=t;
+$('#go').onclick=async()=>{try{let s=$('#sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s.endsWith('USDT'))s+='USDT';
+ const tf=$('#tf').value;st('Data aa raha hai...');$('#out').innerHTML='';card(await one(s,tf,await kl('BTCUSDT',tf,300)));st('')}catch(e){st(e.message||'Is coin ka data nahi bana (naya coin ya galat naam).')}};
+async function scan(){const tf=$('#tf').value;try{$('#out').innerHTML='';const btc=await kl('BTCUSDT',tf,300),rs=[];
+ for(let i=0;i<COINS.length;i+=5){st(`Scan ${i}/${COINS.length}...`);rs.push(...(await Promise.all(COINS.slice(i,i+5).map(s=>one(s+'USDT',tf,btc).catch(()=>null)))).filter(Boolean))}
+ const top=rs.filter(r=>r.dir).sort((a,b)=>b.score-a.score).slice(0,2);
+ if(!top.length)$('#out').innerHTML='<div class="pn">Abhi kisi coin mein valid setup nahi. Intezar karo, force trade mat lo.</div>';top.forEach(card);
+ st(`Scan mukammal ${new Date().toLocaleTimeString()}: ${rs.length} coins check, ${top.length} signal`)}catch(e){st(e.message)}}
+$('#scan').onclick=scan;let tm;$('#auto').onchange=e=>{clearInterval(tm);if(e.target.checked){scan();tm=setInterval(scan,3e5)}};
+</script></body></html>
