@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Signal Desk Pro SMC</title>
+<style>
+:root{--bg:#0b0e14;--p:#141a24;--b:#232c3b;--t:#e6eaf2;--m:#8a94a6;--g:#2ebd85;--r:#f6465d;--bl:#3b82f6;--y:#e0b13c;--pu:#a974ff;--cy:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,-apple-system,sans-serif;padding:0 0 56px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;flex-wrap:wrap}
+#dot{width:12px;height:12px;border-radius:50%;background:var(--r);flex-shrink:0}#dot.on{background:var(--g)}
+#sy{font-size:19px;font-weight:700}#pr{margin-left:auto;font-size:19px;font-weight:700}
+.seg{display:flex;border:1px solid var(--b);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:none;border:0;color:var(--m);padding:8px 10px;font-size:14px;cursor:pointer}.seg .a{background:var(--bl);color:#fff;font-weight:600}
+.row{display:flex;gap:8px;padding:4px 12px;flex-wrap:wrap;align-items:center}
+input,select{background:var(--p);border:1px solid var(--b);color:var(--t);border-radius:8px;padding:10px;font-size:15px;min-width:0}
+#q{flex:1}button{font-size:14px;cursor:pointer}
+.pb{background:var(--bl);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600}
+.sc{flex:1;background:#2c4a8a;color:#cfe0ff;border:0;border-radius:8px;padding:11px 4px;font-weight:600}.sc:disabled{opacity:.5}
+.row label{display:flex;align-items:center;gap:6px;color:var(--m);font-size:14px}#rk{width:68px}
+canvas{display:block;width:100%;height:54vh;min-height:340px;border-top:1px solid var(--b);border-bottom:1px solid var(--b);margin-top:8px;background:#090c12}
+.cbn{flex:1;background:#1c2536;color:var(--t);border:1px solid var(--b);border-radius:8px;padding:9px 6px;font-size:13px}.cbn.on{border-color:var(--bl);background:#1e335c;color:#dbeafe}
+.cbn.warn-on{border-color:var(--y);background:rgba(224,177,60,.16);color:var(--y)}
+.tr{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--b);font-size:14px;cursor:pointer}
+.tr span:last-child{text-align:right;margin-left:10px}
+#sb{padding:10px 12px 4px;font-weight:600}#msg{padding:0 12px 6px;color:var(--m);font-size:13px}
+h3{margin:14px 12px 8px;color:var(--m);font-weight:600;font-size:15px}
+.card{margin:0 12px 10px;padding:12px;background:var(--p);border:1px solid var(--b);border-left:4px solid var(--g);border-radius:10px}
+.card.S{border-left-color:var(--r)}.card .h{font-weight:700;font-size:16px}.card.L .h{color:var(--g)}.card.S .h{color:var(--r)}
+.tag{display:inline-block;border:1px solid var(--b);border-radius:14px;padding:2px 9px;margin-left:6px;font-size:12px;color:var(--t);font-weight:500}
+.card p{margin:6px 0 0;line-height:1.45}.m{color:var(--m);font-size:13px}.w{color:var(--y)}
+.cps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cp{background:#1c2536;color:var(--t);border:1px solid var(--b);border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600}
+.cp.e{border-color:#8b93a7}.cp.s{color:var(--r);border-color:var(--r)}.cp.t{color:var(--g);border-color:var(--g)}.cp.z{color:var(--y);border-color:var(--y)}.cp.ok{background:var(--g);color:#000}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sg div{background:var(--p);border:1px solid var(--b);border-radius:10px;padding:10px}
+.sg b{display:block;font-size:18px;margin-top:2px}
+#st{padding:0 12px 8px;color:var(--t)}
+#clr{margin:10px 12px;background:none;border:1px solid var(--b);color:var(--m);border-radius:8px;padding:9px 12px}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.cy{color:var(--cy)}
+.ch{display:inline-block;border:1px solid var(--b);border-radius:12px;padding:2px 8px;margin:0 4px 4px 0;font-size:12px}.ch.g{border-color:var(--g);color:var(--g)}.ch.r{border-color:var(--r);color:var(--r)}.ch.y{border-color:var(--y);color:var(--y)}
+#pl{margin:0 12px 10px;padding:12px;background:var(--p);border:1px solid var(--b);border-radius:10px;line-height:1.55}#pl:empty{display:none}.pp{margin-top:8px;padding-top:8px;border-top:1px solid var(--b)}
+.vpanel{margin:4px 12px 8px;padding:12px;background:var(--p);border:1px solid var(--b);border-radius:10px;line-height:1.5}.vpanel:empty{display:none}
+.vbar{height:8px;border-radius:999px;background:#1c2536;overflow:hidden;margin:6px 0}.vbar>i{display:block;height:100%;border-radius:999px}
+.mkt-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--b);cursor:pointer;gap:8px}.mkt-row:hover{background:#1a2232}.mkt-row:last-child{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--b)}
+.pill.go{color:var(--g);border-color:var(--g);background:rgba(46,189,133,.12)}
+.pill.wait{color:var(--y);border-color:var(--y);background:rgba(224,177,60,.12)}
+.pill.skip{color:var(--r);border-color:var(--r);background:rgba(246,70,93,.12)}
+.badge-row{display:flex;gap:6px;padding:4px 12px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <i id="dot" title="Feed status"></i>
+  <b id="sy">BTCUSDT</b>
+  <div class="seg" id="tfs"></div>
+  <span id="pr">–</span>
+</header>
+
+<div class="badge-row">
+  <span id="daily-badge" class="pill wait">1d Bias: loading...</span>
+  <button class="cbn on" id="btn-bias-f" style="flex:0 0 auto;padding:5px 10px">1d Bias Filter: ON</button>
+  <button class="cbn warn-on" id="btn-fake-f" style="flex:0 0 auto;padding:5px 10px">⚠ Fake Filter: ON</button>
+  <button class="cbn on" id="btn-be-f" style="flex:0 0 auto;padding:5px 10px">🛡 Auto BE @ TP1: ON</button>
+</div>
+
+<div class="row">
+  <input id="q" list="dl" placeholder="Futures coin: btc, sol, pepe" autocapitalize="none">
+  <datalist id="dl"></datalist>
+  <button class="pb" id="an">Analyse</button>
+</div>
+
+<div class="row">
+  <button class="sc" data-tf="1m">AUTO 1m</button>
+  <button class="sc" data-tf="5m">AUTO 5m</button>
+  <button class="sc" data-tf="15m">AUTO 15m</button>
+</div>
+
+<div class="row">
+  <button class="cbn" id="all2" style="padding:11px;font-weight:700;border-color:var(--g);color:var(--g)">🌐 Scan ALL Futures (Top 2)</button>
+  <button class="cbn" id="alt20" style="padding:11px;font-weight:700;border-color:var(--pu);color:var(--pu)">⚡ Analyze Top 20 Alt-Leaders</button>
+</div>
+
+<div class="row">
+  <button class="cbn" id="cvb" style="padding:11px;font-weight:600;border-color:var(--cy);color:var(--cy)">🔊 Coin Volume & Verdict</button>
+  <button class="cbn" id="mvb" style="padding:11px;font-weight:600;border-color:var(--y);color:var(--y)">🌐 All Market Volume</button>
+</div>
+<div id="vol-coin" class="vpanel"></div>
+<div id="vol-mkt" class="vpanel"></div>
+
+<div class="row">
+  <button class="cbn" id="mab" style="padding:11px;font-size:14px;font-weight:600">📊 Market Analyze (best strategy & timeframe)</button>
+</div>
+<div id="ma" style="padding:0 12px 6px"></div>
+
+<div class="row">
+  <label>Risk $<input id="rk" type="number" value="1" min="0.1" step="0.5"></label>
+  <select id="min">
+    <option value="65">Normal (65+)</option>
+    <option value="75" selected>Strict (75+)</option>
+    <option value="85">Sniper (85+)</option>
+  </select>
+</div>
+
+<canvas id="cv"></canvas>
+
+<div class="row" id="layers">
+  <button class="cbn on" data-lyr="smc">BOS / CHoCH</button>
+  <button class="cbn on" data-lyr="obfvg">OB / FVG / IFVG</button>
+  <button class="cbn on" data-lyr="liq">EQH/L & PDH/L</button>
+  <button class="cbn on" data-lyr="fake">⚠ FAKE</button>
+  <button class="cbn on" data-lyr="ema">EMA 9/21</button>
+</div>
+
+<div class="row">
+  <button class="cbn" id="b1">Pura din</button>
+  <button class="cbn" id="b2">Zoom +</button>
+  <button class="cbn" id="b3">Zoom −</button>
+  <button class="cbn" id="b4">Live ⏩</button>
+</div>
+
+<div id="sb"></div>
+<div id="ag" style="padding:0 12px 6px;font-size:13px;color:var(--m)"></div>
+<div id="pl"></div>
+<div id="msg"></div>
+
+<h3>Best 2 Trades</h3>
+<div id="best"></div>
+
+<h3>Live Tracker (Auto Break-Even @ TP1)</h3>
+<div id="trk"></div>
+<button id="clr">Tracker saaf karein</button>
+
+<h3>Total Hisaab</h3>
+<div id="st"></div>
+
+<h3>Background Auto Mode (Screen Off / Wi-Fi On)</h3>
+<div id="au" style="padding:0 12px 10px"></div>
+
+<h3>Strategy Chunav (Live)</h3>
+<div class="row" style="padding:0 12px 14px">
+  <label class="m" style="flex:1;flex-direction:column;align-items:stretch">1m
+    <select id="sm1m" style="width:100%">
+      <option value="sw">Sweep + FVG</option>
+      <option value="ifvg">IFVG Flip (5m)</option>
+      <option value="ob">Order Block + BOS</option>
+      <option value="br">Break + Retest</option>
+      <option value="pb">EMA Pullback</option>
+    </select>
+  </label>
+  <label class="m" style="flex:1;flex-direction:column;align-items:stretch">5m
+    <select id="sm5m" style="width:100%">
+      <option value="ifvg">IFVG Flip (5m)</option>
+      <option value="sw">Sweep + FVG</option>
+      <option value="ob">Order Block + BOS</option>
+      <option value="br">Break + Retest</option>
+      <option value="pb">EMA Pullback</option>
+    </select>
+  </label>
+  <label class="m" style="flex:1;flex-direction:column;align-items:stretch">15m
+    <select id="sm15m" style="width:100%">
+      <option value="ob">Order Block + BOS</option>
+      <option value="sw">Sweep + FVG</option>
+      <option value="ifvg">IFVG Flip (5m)</option>
+      <option value="br">Break + Retest</option>
+      <option value="pb">EMA Pullback</option>
+    </select>
+  </label>
+</div>
+
+<h3>Backtest (Binance Real Data)</h3>
+<div class="row" style="padding:0 12px">
+  <button class="cbn" data-b="1m">1m</button>
+  <button class="cbn" data-b="5m">5m</button>
+  <button class="cbn" data-b="15m">15m</button>
+</div>
+<div id="bt" style="padding:10px 12px 30px"></div>
+
+<script>
+const F = 'https://fapi.binance.com/fapi/v1/';
+const W = 'wss://fstream.binance.com/stream?streams=';
+const RR = 3;
+const $ = id => document.getElementById(id);
+
+const TFM = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 };
+const HTF = { '1m': '15m', '5m': '1h', '15m': '4h', '1h': '4h', '4h': '1d', '1d': '1d' };
+const EXP = { '1m': 20, '5m': 12, '15m': 8, '1h': 6, '4h': 4, '1d': 3 };
+const HOLD = { '1m': 120, '5m': 96, '15m': 96, '1h': 72, '4h': 42, '1d': 20 };
+const MR = { '1m': 0.0012, '5m': 0.0018, '15m': 0.0025, '1h': 0.004, '4h': 0.006, '1d': 0.01 };
+
+const ALT_LEADERS = [
+  'BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT',
+  'DOTUSDT','LTCUSDT','TRXUSDT','NEARUSDT','APTUSDT','ARBUSDT','OPUSDT','INJUSDT','TIAUSDT','PEPEUSDT'
+];
+
+const S = {
+  sym: 'BTCUSDT', tf: '15m', c: [], px: 0, sig: null, ws: null, wsBlocked: 0, wt: 0, last: 0,
+  syms: [], vol: {}, ticker24: {}, pm: {}, best: [], busy: 0, nv: 70, pan: 0,
+  trk: JSON.parse(localStorage.sd_trk || '[]'),
+  lyr: JSON.parse(localStorage.sd_lyr || '{"smc":1,"obfvg":1,"liq":1,"fake":1,"ema":1}'),
+  biasFilter: JSON.parse(localStorage.sd_bf || '1'),
+  fakeFilter: JSON.parse(localStorage.sd_ff || '1'),
+  autoBE: JSON.parse(localStorage.sd_be || '1'),
+  dailyBias: { sym: '', dir: 0, label: 'loading...', bodyPct: 0 },
+  smc: null, fakes: []
+};
+
+const TPR = [1.5, 2, 3], TL = ['TP1', 'TP2', 'TP3'];
+const LIM = tf => Math.min(1500, Math.max(400, Math.ceil(1440 / (TFM[tf] === 1440 ? 60 : TFM[tf])) + 60));
+const tps = t => { const d = t.side === 'LONG' ? 1 : -1, rk = Math.abs(t.ent - t.sl); return TPR.map(r => t.ent + d * r * rk); };
+const ST = { PENDING: '⏳ entry ka intezar', OPEN: '🟢 trade chal raha hai', TP: '✅ TP HIT', BE: '🛡 BREAK-EVEN ($0 loss)', SL: '❌ SL HIT', EXPIRED: '⌛ entry fill nahi hui', MISSED: '⏭ bina entry TP tak gaya', TIMEOUT: '⏱ time khatam' };
+function stx(t) {
+  const mx = t.mx || 0, L = mx >= 3 ? 3 : mx >= 2 ? 2 : mx >= 1.5 ? 1 : 0;
+  if (t.st === 'TP') return `✅ TP${t.tpl || 3} HIT${(t.tpl || 3) < 3 ? ` (peak +${mx.toFixed(1)}R)` : ''}`;
+  if (t.st === 'BE') return `🛡 BE HIT ($0 loss · peak +${mx.toFixed(1)}R)`;
+  if (t.st === 'SL') return t.mx == null ? '❌ SL HIT' : L ? `❌ SL HIT — pehle ${TL[L - 1]} gaya` : '❌ SL HIT';
+  if (t.st === 'OPEN') return '🟢 trade chal raha hai' + (t.be ? ' · SL @ BE🛡' : '') + (L ? ` · ${TL.slice(0, L).join(' ')} ✅` : '');
+  return ST[t.st] || '';
+}
+const MG = 5, LV = 50;
+const usd = (t, r) => MG * LV * r * Math.abs(t.ent - t.sl) / t.ent;
+const pnl = t => t.st === 'BE' ? 0 : Math.max(-MG, usd(t, t.r || 0));
+const $p = v => (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2);
+const fmt = p => { const s = (+p).toPrecision(5); return s.includes('e') ? (+p).toFixed(8) : String(+s); };
+const cps = (t, q) => `<div class="cps">${[['Entry', t.ent, 'e'], ['SL', t.be ? t.ent : t.sl, 's'], ['TP1', tps(t)[0], 't'], ['TP2', tps(t)[1], 't'], ['TP3', t.tp, 't']].map(([l, v, c]) => `<button class="cp ${c}" data-v="${fmt(v)}">${l} ${fmt(v)}</button>`).join('')}${q ? `<button class="cp z" data-v="${fmt(q)}">Size ${fmt(q)}</button>` : ''}</div>`;
+
+const get = async u => { const r = await fetch(F + u); if (!r.ok) throw new Error(r.status); return r.json(); };
+const kl = async (s, i, n) => (await get(`klines?symbol=${s}&interval=${i}&limit=${n}`)).map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+const ema = (a, n) => { const k = 2 / (n + 1); let e = a[0]; return a.map(x => e = x * k + e * (1 - k)); };
+const atr = (c, n = 14) => {
+  let s = 0, cnt = 0;
+  for (let i = Math.max(1, c.length - n); i < c.length; i++) {
+    s += Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c));
+    cnt++;
+  }
+  return cnt ? s / cnt : 1e-6;
+};
+const inv = c => c.map(x => ({ t: x.t, o: -x.o, h: -x.l, l: -x.h, c: -x.c, v: x.v }));
+const save = () => { try { localStorage.sd_trk = JSON.stringify(S.trk.slice(-150)); } catch (e) {} };
+const setMsg = t => { $('msg').textContent = t; };
+
+function detectFakeCandles(c) {
+  const n = c.length, res = []; if (n < 25) return res;
+  for (let i = 20; i < n; i++) {
+    const k = c[i], body = Math.abs(k.c - k.o), rng = Math.max(1e-12, k.h - k.l);
+    const upWick = k.h - Math.max(k.o, k.c), dnWick = Math.min(k.o, k.c) - k.l;
+    const avgV = c.slice(i - 20, i).reduce((a, x) => a + x.v, 0) / 20 || 1, relV = k.v / avgV;
+    const wickTrap = Math.max(upWick, dnWick) > Math.max(body * 2.2, rng * 0.62) && body < rng * 0.35;
+    const lowVolSpike = body > rng * 0.6 && relV < 0.6;
+    if (wickTrap || lowVolSpike) res.push({ i, t: k.t, type: wickTrap ? 'WICK' : 'LV', dir: upWick > dnWick ? -1 : 1, h: k.h, l: k.l });
+  }
+  return res;
+}
+
+function side(c, px, tf) {
+  const n = c.length; if (n < 80) return null;
+  const A = atr(c), cl = c.map(x => x.c), e9 = ema(cl, 9)[n - 1], e21 = ema(cl, 21)[n - 1];
+  const aB = c.slice(-30).reduce((a, x) => a + Math.abs(x.c - x.o), 0) / 30, aV = c.slice(-30).reduce((a, x) => a + x.v, 0) / 30;
+  const piv = (f, cmp) => { const r = []; for (let i = 3; i < n - 3; i++) { let ok = 1; for (let j = i - 3; j <= i + 3; j++) if (j != i && cmp(f(c[j]), f(c[i]))) ok = 0; if (ok) r.push(i); } return r; };
+  const PL = piv(x => x.l, (a, b) => a < b), PH = piv(x => x.h, (a, b) => a > b);
+  for (let s = n - 3; s >= Math.max(10, n - 26); s--) {
+    const p = [...PL].reverse().find(i => i < s - 2 && i > s - 70); if (p == null) continue;
+    const lv = c[p].l; if (!(c[s].l < lv && Math.max(c[s].c, c[s + 1].c) > lv)) continue;
+    let d = -1; for (let j = s; j <= Math.min(s + 5, n - 2); j++) { const k = c[j]; if (k.c > k.o && k.c - k.o >= 1.1 * aB && c[j - 1].h < c[j + 1].l && c[j + 1].l - c[j - 1].h >= 0.1 * A) { d = j; break; } }
+    if (d < 0) continue;
+    const lo = c[d - 1].h, hi = c[d + 1].l, st = Math.max(...c.slice(Math.max(0, s - 6), s).map(x => x.h));
+    if (Math.max(c[d].c, c[d + 1].c) <= st) continue;
+    const sl = c[s].l - 0.2 * A; let bad = 0;
+    for (let i = d + 2; i < n; i++) { if (c[i].l <= sl || c[i].c < lo || (i < n - 1 && c[i].l <= hi)) { bad = 1; break; } }
+    if (bad || px < lo) continue;
+    let ent, mode = 'limit';
+    if (px <= hi) { ent = px; mode = 'abhi'; } else { ent = [(lo + hi) / 2, hi].find(e => px - e <= 0.8 * A); if (ent == null) continue; }
+    const rk = ent - sl; if (rk <= 0 || rk / Math.abs(ent) < MR[tf] || rk > 3.5 * A) continue;
+    const tp = ent + RR * rk; if (c.slice(d + 2).some(x => x.h >= tp)) continue;
+    const hh = PH.map(i => c[i].h).filter(h => h > ent), room = hh.length ? Math.min(...hh) : null;
+    const g = c.slice(-100), mid = (Math.max(...g.map(x => x.h)) + Math.min(...g.map(x => x.l))) / 2;
+    const sc = 35 + Math.min(1, (lv - c[s].l) / A) * 10 + Math.min(2, (c[d].c - c[d].o) / aB) * 6 + 8 + (e9 > e21 ? 6 : 0) + (c[d].v > 1.3 * aV ? 6 : 0) + (room == null || room >= ent + 1.5 * rk ? 8 : -10) + (ent < mid ? 5 : 0) + (n - d <= 6 ? 5 : 0);
+    return { kind: 'Sweep+FVG', ent, sl, tp, mode, score: Math.round(sc), lv, lo, hi, A, tsw: c[s].t, tfv: c[d].t, tpv: c[p].t };
+  }
+  return null;
+}
+function sideIFVG(c, px, tf) {
+  const n = c.length; if (n < 70) return null;
+  const A = atr(c), cl = c.map(x => x.c), e9 = ema(cl, 9)[n - 1], e21 = ema(cl, 21)[n - 1], aV = c.slice(-30).reduce((a, x) => a + x.v, 0) / 30;
+  for (let i = n - 8; i >= Math.max(5, n - 55); i--) {
+    if (!(c[i - 1].l > c[i + 1].h && (c[i - 1].l - c[i + 1].h) >= 0.12 * A)) continue;
+    const fLo = c[i + 1].h, fHi = c[i - 1].l; let flip = -1;
+    for (let j = i + 2; j < n - 1; j++) { if (c[j].c > fHi && c[j].c > c[j].o) { flip = j; break; } }
+    if (flip < 0) continue;
+    const aft = c.slice(flip + 1); if (aft.some(x => x.c < fLo - 0.15 * A)) continue;
+    if (!(aft.some(x => x.l <= fHi + 0.15 * A && x.h >= fLo) || px <= fHi + 0.15 * A)) continue;
+    const ent = px <= fHi ? px : (fLo + fHi) / 2, mode = px <= fHi ? 'abhi' : 'limit', sl = fLo - 0.35 * A, rk = ent - sl;
+    if (rk <= 0 || rk / Math.abs(ent) < MR[tf] || rk > 3.5 * A) continue;
+    const tp = ent + RR * rk; if (aft.some(x => x.h >= tp)) continue;
+    const sc = 44 + (tf === '5m' ? 10 : 0) + (e9 > e21 ? 8 : -4) + (c[flip].v > 1.25 * aV ? 7 : 0) + (n - flip <= 16 ? 6 : 0);
+    return { kind: 'IFVG Flip', ent, sl, tp, mode, score: Math.min(96, Math.round(sc)), lv: fHi, lo: fLo, hi: fHi, A, tsw: c[flip].t, tfv: c[i].t, tpv: c[i].t };
+  }
+  return null;
+}
+function sideOB(c, px, tf) {
+  const n = c.length; if (n < 70) return null;
+  const A = atr(c), cl = c.map(x => x.c), e9 = ema(cl, 9)[n - 1], e21 = ema(cl, 21)[n - 1], aV = c.slice(-30).reduce((a, x) => a + x.v, 0) / 30;
+  const PH = []; for (let i = 3; i < n - 3; i++) { let ok = 1; for (let j = i - 3; j <= i + 3; j++) if (j != i && c[j].h > c[i].h) ok = 0; if (ok) PH.push(i); }
+  for (const p of [...PH].reverse()) {
+    if (p < n - 65) break; const sh = c[p].h; let bos = -1;
+    for (let j = p + 2; j < n - 1; j++) if (c[j].c > sh && c[j].c > c[j].o) { bos = j; break; }
+    if (bos < 0) continue; let ob = -1;
+    for (let j = bos - 1; j >= Math.max(1, p - 4); j--) if (c[j].c < c[j].o) { ob = j; break; }
+    if (ob < 0) continue;
+    const oLo = c[ob].l, oHi = c[ob].h, aft = c.slice(bos + 1); if (aft.some(x => x.c < oLo - 0.25 * A)) continue;
+    if (!(aft.some(x => x.l <= oHi + 0.12 * A && x.h >= oLo) || px <= oHi + 0.12 * A)) continue;
+    const ent = px <= oHi ? px : (oLo + oHi) / 2, mode = px <= oHi ? 'abhi' : 'limit', sl = oLo - 0.3 * A, rk = ent - sl;
+    if (rk <= 0 || rk / Math.abs(ent) < MR[tf] || rk > 3.5 * A) continue;
+    const tp = ent + RR * rk; if (aft.some(x => x.h >= tp)) continue;
+    const sc = 45 + (c[bos].v > 1.3 * aV ? 8 : 0) + (e9 > e21 ? 7 : -4) + (n - bos <= 18 ? 6 : 0);
+    return { kind: 'OB+BOS', ent, sl, tp, mode, score: Math.min(96, Math.round(sc)), lv: sh, lo: oLo, hi: oHi, A, tsw: c[bos].t, tfv: c[ob].t, tpv: c[p].t };
+  }
+  return null;
+}
+function sideR(c, px, tf) {
+  const n = c.length; if (n < 70) return null;
+  const A = atr(c), cl = c.map(x => x.c), e9 = ema(cl, 9)[n - 1], e21 = ema(cl, 21)[n - 1];
+  const aB = c.slice(-30).reduce((a, x) => a + Math.abs(x.c - x.o), 0) / 30, aV = c.slice(-30).reduce((a, x) => a + x.v, 0) / 30;
+  const PH = []; for (let i = 3; i < n - 4; i++) { let ok = 1; for (let j = i - 3; j <= i + 3; j++) if (j != i && c[j].h > c[i].h) ok = 0; if (ok) PH.push(i); }
+  for (const p of [...PH].reverse()) {
+    if (p < n - 60) break; const lv = c[p].h; let i0 = -1;
+    for (let i = p + 3; i < n - 1; i++) if (c[i].c > lv) { i0 = i; break; }
+    if (i0 < 0) continue; const k = c[i0]; if (!(k.c > lv + 0.15 * A && k.c - k.o >= aB)) continue;
+    const aft = c.slice(i0 + 1), mn = Math.min(...aft.map(x => x.l), px);
+    if (aft.some(x => x.c < lv - 0.3 * A) || px < lv - 0.3 * A) continue;
+    const top = lv + 0.25 * A; let ent, mode = 'limit';
+    if (px <= top) { ent = px; mode = 'abhi'; } else { ent = lv + 0.1 * A; if (px - ent > 0.8 * A) continue; }
+    const sl = Math.min(lv - 0.5 * A, mn) - 0.15 * A, rk = ent - sl; if (rk <= 0 || rk / Math.abs(ent) < MR[tf] || rk > 3.5 * A) continue;
+    const tp = ent + RR * rk; if (c.slice(i0).some(x => x.h >= tp)) continue;
+    const sc = 38 + Math.min(2, (k.c - lv) / A) * 5 + (k.v > 1.3 * aV ? 6 : 0) + (e9 > e21 ? 6 : 0);
+    return { kind: 'Break+Retest', ent, sl, tp, mode, score: Math.round(sc), lv, lo: lv - 0.2 * A, hi: top, A, tsw: k.t, tfv: k.t, tpv: c[p].t };
+  }
+  return null;
+}
+const adxv = c => {
+  const p = 14; let tr = 0, pd = 0, md = 0, a = 0;
+  for (let i = 1; i < c.length; i++) {
+    const u = c[i].h - c[i - 1].h, d = c[i - 1].l - c[i].l, t = Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c));
+    const P = u > d && u > 0 ? u : 0, M = d > u && d > 0 ? d : 0;
+    if (i <= p) { tr += t; pd += P; md += M; } else { tr = tr - tr / p + t; pd = pd - pd / p + P; md = md - md / p + M; }
+    if (i >= p) { const a1 = 100 * pd / (tr || 1), a2 = 100 * md / (tr || 1), dx = 100 * Math.abs(a1 - a2) / ((a1 + a2) || 1); if (i < 2 * p) { a += dx; if (i === 2 * p - 1) a /= p; } else a = (a * (p - 1) + dx) / p; }
+  }
+  return a;
+};
+function sidePB(c, px, tf) {
+  const n = c.length; if (n < 80) return null;
+  const A = atr(c), cl = c.map(x => x.c), E9 = ema(cl, 9), E21 = ema(cl, 21), E50 = ema(cl, 50), e9 = E9[n - 1], e21 = E21[n - 1], e50 = E50[n - 1];
+  const aB = c.slice(-30).reduce((a, x) => a + Math.abs(x.c - x.o), 0) / 30, aV = c.slice(-30).reduce((a, x) => a + x.v, 0) / 30, ax = adxv(c);
+  if (!(e9 > e21 && e21 > e50 && e21 > E21[n - 6] && e50 >= E50[n - 11] && ax >= 20)) return null;
+  const k = c[n - 1], pv = c[n - 2]; if (!(k.c > k.o && k.c > pv.h && k.c > e9)) return null;
+  let s = -1; for (let j = n - 2; j >= n - 8; j--) if (c[j].l <= E21[j] + 0.2 * A && c[j].c >= E21[j] - 0.3 * A) { s = j; break; }
+  if (s < 0) return null;
+  const pl = Math.min(...c.slice(s, n).map(x => x.l)); if (pl < e50 - 0.3 * A) return null;
+  let sl = pl - 0.2 * A; if (px - sl < A) sl = px - A; const ent = px, rk = ent - sl;
+  if (rk <= 0 || rk / Math.abs(ent) < MR[tf] || rk > 3.5 * A) return null;
+  const tp = ent + RR * rk;
+  const sc = 40 + Math.min(1, (ax - 20) / 20) * 10 + 8 + (k.v > 1.3 * aV ? 6 : 0) + (k.c - k.o >= aB ? 5 : 0);
+  return { kind: 'EMA Pullback', ent, sl, tp, mode: 'abhi', score: Math.round(sc), lv: e21, lo: Math.min(e9, e21), hi: Math.max(e9, e21), A, tsw: c[s].t, tfv: k.t, tpv: c[s].t };
+}
+const SF = { sw: side, ifvg: sideIFVG, ob: sideOB, br: sideR, pb: sidePB };
+const STN = { sw: 'Sweep + FVG', ifvg: 'IFVG Flip (5m)', ob: 'Order Block + BOS', br: 'Break + Retest', pb: 'EMA Pullback' };
+const SM = JSON.parse(localStorage.sd_sm || '{}');
+const defStrat = tf => SM[tf] || (tf === '5m' ? 'ifvg' : tf === '15m' ? 'ob' : 'sw');
+
+function detect(all, tf, fs) {
+  const n = all.length - 1; if (n < 80) return null;
+  const c = all.slice(0, n), px = all[n].c, ci = inv(c);
+  const fakes = detectFakeCandles(c), recentFake = fakes.some(f => f.i >= n - 2);
+  let best = null;
+  for (const f of fs || [SF[defStrat(tf)]]) {
+    const a = f(c, px, tf), b = f(ci, -px, tf);
+    if (a && (!best || a.score > best.score)) best = { ...a, side: 'LONG' };
+    if (b && (!best || b.score > best.score)) best = { ...b, ent: -b.ent, sl: -b.sl, tp: -b.tp, lv: -b.lv, lo: -b.hi, hi: -b.lo, side: 'SHORT' };
+  }
+  if (!best) return null;
+  if (S.fakeFilter && recentFake) { best.score = Math.max(1, best.score - 22); best.fakeWarn = 1; }
+  return { ...best, tf, t0: Date.now() };
+}
+
+async function htf(d) {
+  try {
+    const c = await kl(d.sym, HTF[d.tf], 100), cl = c.map(x => x.c), n = cl.length - 1;
+    const e9 = ema(cl, 9)[n], e21 = ema(cl, 21)[n];
+    const up = cl[n] > e21 && e9 > e21, dn = cl[n] < e21 && e9 < e21, L = d.side === 'LONG';
+    const al = L ? up : dn, op = L ? dn : up;
+    d.score = Math.max(1, Math.min(99, d.score + (al ? 15 : op ? -20 : 0)));
+    d.bias = al ? 'HTF saath' : op ? 'HTF KHILAF' : 'HTF neutral';
+  } catch (e) {}
+}
+
+function add(d) {
+  const o = S.trk.find(t => t.sym === d.sym && t.tf === d.tf && t.side === d.side && Date.now() - t.t0 < 18e5);
+  if (o) return o;
+  Object.assign(d, { id: Date.now() + Math.random(), st: d.mode === 'abhi' ? 'OPEN' : 'PENDING', age: 0, hold: 0, r: null, be: 0 });
+  S.trk.push(d); save(); return d;
+}
+function step(T, k, live) {
+  const d = T.side === 'LONG' ? 1 : -1, H = d > 0 ? k.h : -k.l, L = d > 0 ? k.l : -k.h, E = d * T.ent, SL = d * T.sl, TP = d * T.tp;
+  if (T.st === 'PENDING') {
+    if (H >= TP && L > E) { T.st = 'MISSED'; return 1; }
+    if (L <= E) T.st = 'OPEN'; else { if (!live && ++T.age > (EXP[T.tf] || 8) * (TFM[T.tf] || 15)) { T.st = 'EXPIRED'; return 1; } return 0; }
+  }
+  if (T.st === 'OPEN') {
+    if (T.mx == null) T.mx = 0;
+    const effSL = (S.autoBE && T.be) ? E : SL;
+    if (L <= effSL) {
+      if (S.autoBE && T.be) { T.st = 'BE'; T.r = 0; return 1; }
+      const m = T.mx, l = m >= 3 ? 3 : m >= 2 ? 2 : m >= 1.5 ? 1 : 0;
+      if (l) { T.st = 'TP'; T.tpl = l; T.r = TPR[l - 1]; } else { T.st = 'SL'; T.r = -1; }
+      return 1;
+    }
+    const mf = (H - E) / Math.abs(T.ent - T.sl); if (mf > T.mx) T.mx = mf;
+    if (S.autoBE && T.mx >= 1.5) T.be = 1;
+    if (H >= TP) { T.st = 'TP'; T.tpl = 3; T.r = RR; return 1; }
+    if (!live && ++T.hold > (HOLD[T.tf] || 96) * (TFM[T.tf] || 15)) {
+      const m = T.mx || 0, l = m >= 3 ? 3 : m >= 2 ? 2 : m >= 1.5 ? 1 : 0;
+      if (l) { T.st = 'TP'; T.tpl = l; T.r = TPR[l - 1]; return 1; }
+      T.st = 'TIMEOUT'; T.r = +(d * (k.c - T.ent) / Math.abs(T.ent - T.sl)).toFixed(2); return 1;
+    }
+  }
+  return 0;
+}
+
+/* ---- ALL FUTURES LIVE SCAN (TOP 2) ---- */
+async function scanAllFuturesTop2() {
+  if (S.busy) return setMsg('Scan chal raha hai, ruk jayein.');
+  S.busy = 1; $('all2').disabled = 1;
+  try {
+    const tickers = await get('ticker/24hr');
+    const usdt = tickers.filter(t => t.symbol.endsWith('USDT') && !t.symbol.includes('_'));
+    let totalVol = 0, green = 0, red = 0;
+    for (const t of usdt) {
+      const qv = +t.quoteVolume || 0, chg = +t.priceChangePercent || 0;
+      S.vol[t.symbol] = qv; S.ticker24[t.symbol] = t; totalVol += qv;
+      if (chg > 0) green++; else if (chg < 0) red++;
+    }
+    const pool = usdt.filter(t => (+t.quoteVolume || 0) >= 2e6).sort((a, b) => (+b.quoteVolume || 0) - (+a.quoteVolume || 0)).map(t => t.symbol);
+    const q = [...pool], candidates = []; let done = 0;
+    const worker = async () => {
+      while (q.length) {
+        const sym = q.shift();
+        for (const tf of ['5m', '15m']) {
+          try {
+            const c = await kl(sym, tf, 220);
+            const d = detect(c, tf);
+            if (!d) continue;
+            const avgV = c.slice(-21, -1).reduce((a, k) => a + k.v, 0) / 20 || 1;
+            const relV = c[c.length - 1].v / avgV;
+            candidates.push({ ...d, sym, tf, relV: +relV.toFixed(2), qv: S.vol[sym] || 0, score: Math.min(99, d.score + (relV >= 1.5 ? 10 : 0)) });
+          } catch (_) {}
+        }
+        done++;
+        if (done % 15 === 0 || done === pool.length) setMsg(`ALL Futures (${pool.length} coins): ${done}/${pool.length} checked · ${candidates.length} setups`);
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+    candidates.sort((a, b) => (b.score + Math.min(15, b.relV * 4)) - (a.score + Math.min(15, a.relV * 4)));
+    const top2 = [];
+    for (const item of candidates) {
+      if (!top2.some(x => x.sym === item.sym)) top2.push(item);
+      if (top2.length === 2) break;
+    }
+    const min = +$('min').value;
+    S.best = top2.map(d => { if (d.score >= min) return add(d); d.weak = 1; return d; });
+    save(); render();
+    const breadth = ((green / Math.max(1, usdt.length)) * 100).toFixed(0);
+    setMsg(`ALL Market (${usdt.length} USDT): Vol $${(totalVol / 1e9).toFixed(2)}B · Green ${breadth}% (${green}↑/${red}↓) · Top 2 ready.`);
+    if (top2[0]) { S.sym = top2[0].sym; S.tf = top2[0].tf; await load(S.best[0], 1); }
+  } catch (e) { setMsg('All Futures scan error: ' + e.message); }
+  $('all2').disabled = 0; S.busy = 0;
+}
+
+/* ---- ANALYZE STRATEGY ON TOP 20 ALT-LEADERS ---- */
+async function analyzeTop20AltLeaders() {
+  if (S.busy) return setMsg('Scan chal raha hai, ruk jayein.');
+  S.busy = 1; $('alt20').disabled = 1; const out = $('ma');
+  try {
+    const available = ALT_LEADERS.filter(s => S.syms.includes(s));
+    const list = available.length ? available : ALT_LEADERS;
+    const keys = ['sw', 'ifvg', 'ob', 'br', 'pb'];
+    const stats = Object.fromEntries(keys.map(k => [k, { n: 0, w: 0, r: 0, u: 0 }]));
+    let n = 0;
+    const q = [...list];
+    const wk = async () => {
+      while (q.length) {
+        const sym = q.shift();
+        let c; try { c = await kl(sym, '5m', 600); } catch (e) { continue; }
+        n++; out.innerHTML = `<div class="m">Top 20 Alt-Leaders strategy analysis: ${n}/${list.length} (${sym})...</div>`;
+        for (const k of keys) {
+          let i = 100;
+          while (i < c.length - 2) {
+            const d = detect(c.slice(Math.max(0, i - 259), i + 1), '5m', [SF[k]]);
+            if (!d) { i++; continue; }
+            const T = { ...d, sym, st: d.mode === 'abhi' ? 'OPEN' : 'PENDING', age: 0, hold: 0, be: 0 };
+            let j = i + 1, done = 0;
+            for (; j < c.length; j++) if (step(T, c[j], 0)) { done = 1; break; }
+            if (!done) break;
+            if (['TP', 'BE', 'SL', 'TIMEOUT'].includes(T.st)) {
+              stats[k].n++;
+              if (T.r > 0) stats[k].w++;
+              stats[k].r += T.r || 0;
+              stats[k].u += pnl(T);
+            }
+            i = j + 1;
+          }
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 5 }, wk));
+    const ranked = keys.map(k => ({ k, name: STN[k], ...stats[k], wr: stats[k].n ? (stats[k].w / stats[k].n) * 100 : 0 })).sort((a, b) => b.u - a.u);
+    const best = ranked[0];
+    out.innerHTML = `<div class="sg" style="grid-template-columns:1fr">
+      <div><b class="g">Top 20 Alt-Leaders Winner (5m): ${best.name}</b><br>${best.n} trades · Win ${best.wr.toFixed(0)}% · Net ${$p(best.u)}<br><button class="cbn" style="width:100%;margin-top:8px;border-color:var(--g);color:var(--g)" data-ap="5m:${best.k}">✅ 5m par ${best.name} lagao</button></div>
+      <div class="m">${ranked.map(r => `<b>${r.name}</b>: ${r.n}t · Win ${r.wr.toFixed(0)}% · ${r.r >= 0 ? '+' : ''}${r.r.toFixed(1)}R · <span class="${r.u >= 0 ? 'g' : 'r'}">${$p(r.u)}</span>`).join('<br>')}</div>
+    </div>`;
+  } catch (e) { out.innerHTML = `<div class="r">Top 20 analysis error: ${e.message}</div>`; }
+  $('alt20').disabled = 0; S.busy = 0;
+}
+
+function tabs() { $('tfs').innerHTML = Object.keys(TFM).map(t => `<button class="${t === S.tf ? 'a' : ''}" data-t="${t}">${t}</button>`).join(''); }
+function render() {
+  $('best').innerHTML = S.best.length ? S.best.map(t => {
+    const risk = +$('rk').value || 1, q = risk / Math.abs(t.ent - t.sl);
+    return `<div class="card ${t.side[0]}" data-id="${t.id || ''}"><div class="h">${t.side} ${t.sym}<span class="tag">${t.tf}</span></div><p class="m">${t.kind || 'SMC'} · Score ${t.score}% · Vol ${t.relV || 1}x</p>${cps(t, q)}${t.weak ? '<p class="w">⚠ Score kam hai</p>' : ''}</div>`;
+  }).join('') : '<div class="m" style="padding:0 12px">Scan ALL Futures (Top 2) dabayein.</div>';
+  const cl = S.trk.filter(t => ['TP', 'BE', 'SL', 'TIMEOUT'].includes(t.st));
+  const W = cl.filter(t => t.r > 0), BEs = cl.filter(t => t.st === 'BE'), Ls = cl.filter(t => t.r < 0);
+  const net$ = W.reduce((a, t) => a + pnl(t), 0) - Ls.reduce((a, t) => a + pnl(t), 0);
+  $('st').innerHTML = cl.length ? `<div class="sg"><div>Total band<b>${cl.length}</b></div><div>Profit<b class="g">${W.length}</b></div><div>BE ($0)<b class="y">${BEs.length}</b></div><div>Loss<b class="r">${Ls.length}</b></div></div><div class="m" style="margin-top:6px">Net: <b class="${net$ >= 0 ? 'g' : 'r'}">${$p(net$)}</b></div>` : '<span class="m">Abhi koi trade band nahi hua.</span>';
+  $('trk').innerHTML = [...S.trk].reverse().slice(0, 20).map(t => `<div class="tr" data-id="${t.id}"><span class="${t.side === 'LONG' ? 'g' : 'r'}">${t.side[0]} ${t.sym} ${t.tf}</span><span>${stx(t)}</span></div>`).join('');
+}
+function upd() { $('pr').textContent = S.px ? fmt(S.px) : '–'; $('ag').textContent = `🟢 live · ${S.sym} ${S.tf}`; }
+async function load(pin, skip) {
+  try { S.c = await kl(S.sym, S.tf, LIM(S.tf)); } catch (e) { return; }
+  S.px = S.c[S.c.length - 1].c; S.sig = pin || null; $('sy').textContent = S.sym; tabs(); upd();
+}
+$('all2').onclick = scanAllFuturesTop2;
+$('alt20').onclick = analyzeTop20AltLeaders;
+$('tfs').onclick = e => { const t = e.target.dataset.t; if (t) { S.tf = t; load(); } };
+$('clr').onclick = () => { S.trk = []; S.best = []; save(); render(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b) return; const [tf, k] = b.dataset.ap.split(':'); SM[tf] = k; localStorage.sd_sm = JSON.stringify(SM); if ($('sm' + tf)) $('sm' + tf).value = k; b.textContent = '✓ Active'; });
+(async () => {
+  tabs(); render();
+  try {
+    const list = await get('ticker/24hr');
+    list.forEach(t => { if (t.symbol.endsWith('USDT') && !t.symbol.includes('_')) { S.syms.push(t.symbol); S.vol[t.symbol] = +t.quoteVolume; S.ticker24[t.symbol] = t; } });
+    $('dl').innerHTML = S.syms.map(s => `<option value="${s.replace('USDT', '')}">`).join('');
+  } catch (e) { setMsg('Binance connect error: ' + e.message); }
+  await load();
+})();
+</script>
+</body>
+</html>
